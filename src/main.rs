@@ -2,8 +2,10 @@
 // functional.
 // Examples used: Orthographic Camera, 3D scene, physics in fixed timestep.
 use std::f32::consts::FRAC_PI_4;
+use std::f32::consts::PI;
 
 use bevy::input::mouse::AccumulatedMouseMotion;
+use bevy::light::CascadeShadowConfigBuilder;
 use bevy::window::{CursorGrabMode, CursorOptions};
 use bevy::{camera::ScalingMode, prelude::*};
 
@@ -40,7 +42,7 @@ impl Default for CameraSettings {
         Self {
             // These values are completely arbitrary, chosen because they seem to produce
             // "sensible" results for this example. Adjust as required.
-            orbit_distance: 20.0,
+            orbit_distance: 5.0,
             yaw_speed: 0.004,
         }
     }
@@ -95,6 +97,8 @@ fn setup(
         Camera3d::default(),
         Projection::from(OrthographicProjection {
             // 12 world units per pixel of window height.
+            near: -100.0,
+            far: 800.0,
             scaling_mode: ScalingMode::FixedVertical {
                 viewport_height: 12.0,
             },
@@ -128,7 +132,7 @@ fn setup(
     // A big ol' flat plane to run around on.
     commands.spawn((
         Name::new("Plane"),
-        Mesh3d(meshes.add(Plane3d::default().mesh().size(100.0, 100.0))),
+        Mesh3d(meshes.add(Plane3d::default().mesh().size(10.0, 10.0))),
         MeshMaterial3d(materials.add(StandardMaterial {
             base_color: Color::srgb(0.82, 0.82, 0.82), // Light gray I think?
             // Turning off culling keeps the plane visible when viewed from beneath.
@@ -139,7 +143,7 @@ fn setup(
 
     commands.spawn((
         Player,
-        Transform::from_scale(Vec3::splat(0.3)), // For late: Splat puts the same value across each
+        Transform::from_scale(Vec3::splat(1.0)), // For late: Splat puts the same value across each
         // entry in the vector.
         AccumulatedInput::default(), // ::default() calls the default method for this component.
         // Which zeroes out all its default values. Basically a handy way to 'construct' something
@@ -151,10 +155,29 @@ fn setup(
         MeshMaterial3d(materials.add(Color::srgb(0.8, 0.7, 0.6))),
     ));
 
+    // Add a directional light to act as the sun.
+    // Example taken from Bevy 3D Rendering/Lighting example.
     commands.spawn((
         Name::new("Light"),
-        PointLight::default(),
-        Transform::from_xyz(3.0, 8.0, 5.0),
+        DirectionalLight {
+            illuminance: light_consts::lux::OVERCAST_DAY, // It is possible to provide a float to
+            // control the luminance (AKA the strength of the light), Bevy seems to provide some
+            // handy dandy constants that loosely represent day time conditions, eg OVERCAST_DAY is
+            // around 1000 lux. According to the Bevy engine docs, lux is used as the metric for
+            // measuring the brightness as the directional light effectively affects all surfaces
+            // evenly.
+            shadows_enabled: true,
+            ..default()
+        },
+        Transform {
+            translation: Vec3::new(0.0, 2.0, 0.0),
+            rotation: Quat::from_rotation_x(-PI / 4.),
+            ..default()
+        },
+        // The example concentrates the cascades due to having a smaller scene. I have decided here
+        // to set it to default, as the graphical vibe I am going for doesn't call for crisp clean
+        // shadows, so we can save some resources here.
+        CascadeShadowConfigBuilder::default().build(),
     ));
 }
 

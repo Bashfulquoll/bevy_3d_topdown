@@ -214,21 +214,30 @@ fn accumulate_input(
         input.movement.x -= 1.0;
     }
 
-    // This code Rotates the input to align with the Camera.
+    // This code flattens the camera down onto the ground plane, we need to do this because we are
+    // working with a top down camera at an angle. If we were to rotate towards the cameras general
+    // direction, left to right would work fine. But when the Player moves forward it would go
+    // diagonally down into the ground or back up towards the camera.
+    // This solution below flattens the camera onto the ground plan and ignores the vertical y
+    // component (the part that is set to 0.0). This paired with the cameras forward and right
+    // information gives us the 'flat' plane on the XZ axis to move on.
     // The Bevy example Rempas the Bevy 2D coordinate system to 3D so that Z is equal to input.y
     // As we are attempting to 'fake' 2D here, I have assigned the values as below:
-    let input_fake_2d = Vec3 {
-        x: input.movement.x,
-        y: input.movement.y,
-        z: 0.0,
-    };
-    let rotated_input = camera.rotation * input_fake_2d;
+    let camera_forward = camera.forward().normalize();
+    let camera_right = camera.right().normalize();
+
+    let forward_flat = Vec3::new(camera_forward.x, 0.0, camera_forward.z).normalize();
+    let right_flat = Vec3::new(camera_right.x, 0.0, camera_right.z).normalize();
+
+    // Using the above camera vector information for our flat plane, we can multiply it by our
+    // movement input to give us a direction.
+    let direction = input.movement.x * right_flat + input.movement.y * forward_flat;
 
     // Normalize the scale of movement otherwise diagonal movement becomes faster as it would
     // effectively compound the movement values.
     // Normalize_or_zero results in unintended behaviour on gamepads, as the gamepay if it is
     // tilted just slightly on the gamepad, it won't register as the value will be too low.
-    velocity.0 = rotated_input.clamp_length_max(1.0) * SPEED;
+    velocity.0 = direction.clamp_length_max(1.0) * SPEED;
 }
 
 // Reset the flag at the beginning of each frame.

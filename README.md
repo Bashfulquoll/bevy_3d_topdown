@@ -17,3 +17,7 @@ Next move is to add some lighting and some collisions to the cubes on the level.
 Might need to integrate a physics crate like Avian or Rapier, but unsure at this stage.
 
 ## Current Bevy version: 0.17
+
+## License: 
+Licensed under MIT. 
+You are welcome to learn from this and I hope that others might benefit out of my learning to. But I myself am still learning, so please do not expect stability or promised functionality here. This is just a learning project.

@@ -1,5 +1,15 @@
-use bevy::pbr::wireframe::*;
-use bevy::prelude::*;
+use bevy::{
+    asset::RenderAssetUsages,
+    mesh::{MeshVertexBufferLayoutRef, PrimitiveTopology},
+    pbr::{MaterialPipeline, MaterialPipelineKey},
+    prelude::*,
+    reflect::TypePath,
+    render::render_resource::{
+        AsBindGroup, PolygonMode, RenderPipelineDescriptor, SpecializedMeshPipelineError,
+    },
+    shader::ShaderRef,
+};
+
 use std::collections::HashMap;
 
 #[derive(Resource)]
@@ -32,21 +42,57 @@ impl GridMap {
     pub fn draw_grid(
         mut commands: Commands,
         mut meshes: ResMut<Assets<Mesh>>,
-        mut materials: ResMut<Assets<StandardMaterial>>,
+        mut materials: ResMut<Assets<LineMaterial>>,
     ) {
         let grid_size = 10;
 
-        for x in 0..grid_size {
-            for y in 0..grid_size {
-                for z in 0..grid_size {
-                    let position = Vec3::new(x as f32, 0.0, z as f32);
-                    commands.spawn((
-                        Mesh3d(meshes.add(Plane3d::default().mesh().size(1.0, 1.0))),
-                        Transform::from_translation(position + 2.0),
-                        Wireframe,
-                    ));
+        let mut my_lines = Vec::new();
+
+        for x in 0..=grid_size {
+            for z in 0..=grid_size {
+                let start = Vec3::new(x as f32, 0.0, z as f32);
+                let end = Vec3::new(x as f32, 0.0, (z + 1) as f32);
+                if z < grid_size {
+                    my_lines.push((start, end));
+                }
+                let start = Vec3::new(x as f32, 0.0, z as f32);
+                let end = Vec3::new((x + 1) as f32, 0.0, z as f32);
+                if x < grid_size {
+                    my_lines.push((start, end));
                 }
             }
         }
+
+        commands.spawn((
+            Mesh3d(meshes.add(LineList { lines: my_lines })),
+            MeshMaterial3d(materials.add(LineMaterial {
+                color: LinearRgba::BLUE,
+            })),
+        ));
+    }
+}
+
+#[derive(Asset, TypePath, Default, AsBindGroup, Debug, Clone)]
+struct LineMaterial {
+    #[uniform(0)]
+    color: LinearRgba,
+}
+
+#[derive(Debug, Clone)]
+struct LineList {
+    lines: Vec<(Vec3, Vec3)>,
+}
+
+impl From<LineList> for Mesh {
+    fn from(line: LineList) -> Self {
+        let vertices: Vec<_> = line.lines.into_iter().flat_map(|(a, b)| [a, b]).collect();
+        Mesh::new(
+            // This tells wgpu that the positions are list of lines
+            // where every pair is a start and end point
+            PrimitiveTopology::LineList,
+            RenderAssetUsages::RENDER_WORLD,
+        )
+        // Add the vertices positions as an attribute
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, vertices)
     }
 }

@@ -7,16 +7,7 @@ use std::f32::consts::PI;
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::light::CascadeShadowConfigBuilder;
 use bevy::window::{CursorGrabMode, CursorOptions};
-use bevy::{
-    camera::ScalingMode,
-    color::palettes::css::*,
-    prelude::*,
-    render::{
-        RenderPlugin,
-        render_resource::WgpuFeatures,
-        settings::{RenderCreation, WgpuSettings},
-    },
-};
+use bevy::{camera::ScalingMode, prelude::*};
 
 mod grid;
 use grid::*;
@@ -109,6 +100,9 @@ fn setup(
     cursor_options.visible = false;
     cursor_options.grab_mode = CursorGrabMode::Locked;
 
+    let spawn_point = GridMap::grid_to_world(IVec3::new(0, 100, 100));
+    info!("Coords: {:?}", spawn_point);
+
     commands.spawn((
         Name::new("Camera"),
         Camera3d::default(),
@@ -124,44 +118,9 @@ fn setup(
         Transform::from_xyz(5.0, 5.0, 5.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
 
-    // cubes
-    commands.spawn((
-        Mesh3d(meshes.add(Cuboid::default())),
-        MeshMaterial3d(materials.add(Color::srgb(0.8, 0.7, 0.6))),
-        Transform::from_xyz(1.5, 0.5, 1.5),
-    ));
-    commands.spawn((
-        Mesh3d(meshes.add(Cuboid::default())),
-        MeshMaterial3d(materials.add(Color::srgb(0.8, 0.7, 0.6))),
-        Transform::from_xyz(1.5, 0.5, -1.5),
-    ));
-    commands.spawn((
-        Mesh3d(meshes.add(Cuboid::default())),
-        MeshMaterial3d(materials.add(Color::srgb(0.8, 0.7, 0.6))),
-        Transform::from_xyz(-1.5, 0.5, 1.5),
-    ));
-    commands.spawn((
-        Mesh3d(meshes.add(Cuboid::default())),
-        MeshMaterial3d(materials.add(Color::srgb(0.8, 0.7, 0.6))),
-        Transform::from_xyz(-1.5, 0.5, -1.5),
-    ));
-
-    // A big ol' flat plane to run around on.
-    commands.spawn((
-        Name::new("Plane"),
-        Mesh3d(meshes.add(Plane3d::default().mesh().size(10.0, 10.0))),
-        MeshMaterial3d(materials.add(StandardMaterial {
-            base_color: Color::srgb(0.82, 0.82, 0.82), // Light gray I think?
-            // Turning off culling keeps the plane visible when viewed from beneath.
-            cull_mode: None,
-            ..default()
-        })),
-    ));
-
     commands.spawn((
         Player,
-        Transform::from_scale(Vec3::splat(1.0)), // For late: Splat puts the same value across each
-        // entry in the vector.
+        Transform::from_translation(spawn_point),
         AccumulatedInput::default(), // ::default() calls the default method for this component.
         // Which zeroes out all its default values. Basically a handy way to 'construct' something
         // with sensible defaults.

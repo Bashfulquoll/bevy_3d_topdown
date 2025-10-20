@@ -46,7 +46,7 @@ impl GridMap {
         mut meshes: ResMut<Assets<Mesh>>,
         mut materials: ResMut<Assets<LineMaterial>>,
     ) {
-        let grid_size = 10;
+        let grid_size = 100;
 
         let mut my_lines = Vec::new();
 
@@ -70,6 +70,8 @@ impl GridMap {
             MeshMaterial3d(materials.add(LineMaterial {
                 color: LinearRgba::BLUE,
             })),
+            Transform::from_xyz(0.0, 0.0, 0.0),
+            GlobalTransform::default(),
         ));
     }
 }

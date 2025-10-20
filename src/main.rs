@@ -7,14 +7,52 @@ use std::f32::consts::PI;
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::light::CascadeShadowConfigBuilder;
 use bevy::window::{CursorGrabMode, CursorOptions};
-use bevy::{camera::ScalingMode, prelude::*};
+use bevy::{
+    camera::ScalingMode,
+    color::palettes::css::*,
+    pbr::wireframe::{NoWireframe, Wireframe, WireframeColor, WireframeConfig, WireframePlugin},
+    prelude::*,
+    render::{
+        RenderPlugin,
+        render_resource::WgpuFeatures,
+        settings::{RenderCreation, WgpuSettings},
+    },
+};
+
+mod grid;
+use grid::*;
 
 fn main() {
     App::new()
-        .add_plugins(DefaultPlugins)
+        .add_plugins((
+            DefaultPlugins.set(RenderPlugin {
+                render_creation: RenderCreation::Automatic(WgpuSettings {
+                    // WARN this is a native only feature. It will not work with webgl or webgpu
+                    features: WgpuFeatures::POLYGON_MODE_LINE,
+                    ..default()
+                }),
+                ..default()
+            }),
+            // You need to add this plugin to enable wireframe rendering
+            WireframePlugin::default(),
+        ))
+        // Wireframes can be configured with this resource. This can be changed at runtime.
+        .insert_resource(WireframeConfig {
+            // The global wireframe config enables drawing of wireframes on every mesh,
+            // except those with `NoWireframe`. Meshes with `Wireframe` will always have a wireframe,
+            // regardless of the global configuration.
+            global: false,
+            // Controls the default color of all wireframes. Used as the default color for global wireframes.
+            // Can be changed per mesh using the `WireframeColor` component.
+            default_color: WHITE.into(),
+        })
         .init_resource::<DidFixedTimestepRunThisFrame>()
         .init_resource::<CameraSettings>()
+        .insert_resource(GridMap {
+            tiles: Default::default(),
+        })
         .add_systems(Startup, setup)
+        .add_systems(Startup, GridMap::draw_grid)
         .add_systems(PreUpdate, clear_fixed_timestep_flag)
         .add_systems(FixedPreUpdate, set_fixed_time_step_flag)
         .add_systems(FixedUpdate, advance_physics)

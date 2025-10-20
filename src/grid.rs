@@ -22,6 +22,8 @@ pub struct GridTile {
     pub coord: IVec3,
 }
 
+const SHADER_ASSET_PATH: &str = "shaders/line_material.wgsl";
+
 impl GridMap {
     pub fn world_to_grid(pos: Vec3) -> IVec3 {
         pos.floor().as_ivec3()
@@ -73,13 +75,30 @@ impl GridMap {
 }
 
 #[derive(Asset, TypePath, Default, AsBindGroup, Debug, Clone)]
-struct LineMaterial {
+pub struct LineMaterial {
     #[uniform(0)]
     color: LinearRgba,
 }
 
+impl Material for LineMaterial {
+    fn fragment_shader() -> ShaderRef {
+        SHADER_ASSET_PATH.into()
+    }
+
+    fn specialize(
+        _pipeline: &MaterialPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _layout: &MeshVertexBufferLayoutRef,
+        _key: MaterialPipelineKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        // This is the important part to tell bevy to render this material as a line between vertices
+        descriptor.primitive.polygon_mode = PolygonMode::Line;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone)]
-struct LineList {
+pub struct LineList {
     lines: Vec<(Vec3, Vec3)>,
 }
 
